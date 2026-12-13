@@ -8,6 +8,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 @class YYAnimatedImageView;
 @class AVAssetTrack;
+@class AVMetadataItem;
 
 @interface DYYYUtils : NSObject
 
@@ -29,6 +30,26 @@ NS_ASSUME_NONNULL_BEGIN
 
 /** 双写诊断日志；验证完删除调用即可。 */
 + (void)diagLog:(NSString *)format, ... NS_FORMAT_FUNCTION(1, 2);
+
+#pragma mark - 相册作品说明（上游 main 同步）
+
+/** 作者主页链接。 */
++ (NSString *)authorProfileURL:(AWEUserModel *)author;
+
+/** 精简作品链接（用于写入相册说明）。 */
++ (NSString *)compactAlbumURL:(NSString *)rawURL;
+
+/** 拼装写入相册的作品说明文字。 */
++ (NSString *)albumDescriptionForAwemeModel:(AWEAwemeModel *)awemeModel authorProfileURL:(NSString *)authorProfileURL workURL:(NSString *)workURL;
+
+/** 将说明文字写入临时图片副本。 */
++ (NSURL *)temporaryImageURLByEmbeddingDescription:(NSString *)albumDescription intoImageAtURL:(NSURL *)imageURL;
+
+/** 追加说明元数据到现有元数据项。 */
++ (NSArray<AVMetadataItem *> *)metadataItemsByAppendingDescription:(NSString *)albumDescription toItems:(NSArray<AVMetadataItem *> *)items;
+
+/** 将说明文字写入视频副本。 */
++ (void)writeDescription:(NSString *)albumDescription toVideoAtURL:(NSURL *)videoURL completion:(void (^)(NSURL *outputURL))completion;
 
 #pragma mark - Public Model Filtering Utilities (公共模型过滤工具)
 
@@ -132,6 +153,9 @@ NS_ASSUME_NONNULL_BEGIN
 + (UIColor *)douyinInteractiveControlBackgroundColor;
 
 #pragma mark - Public File Management (公共文件管理)
+
+/// 为一次下载创建独立文件名，避免相同 URL 路径的并发任务覆盖彼此。
++ (NSURL *)uniqueTemporaryFileURLWithFileName:(NSString *)fileName;
 
 /**格式化大小
  * 将大小转换为易读的格式

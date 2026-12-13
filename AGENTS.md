@@ -5,12 +5,20 @@
 > 回答需求以仓库现状为准，不要沿用旧版本描述。
 
 ## 工程关键点
-
 - Hook 入口：`DYYY.xm`（Feed/浮窗/全局透明度/Tab Bar 高度）；`DYYYSettings.xm`（设置页
   AWESettingBaseViewController、`AWELeftSideBarWeatherLabel` 等）。
 - 业务核心：`DYYYManager`（媒体下载、批量任务、Live Photo/GIF/WebP 转换、保存；`NSOperationQueue`
   与下载/回调映射）；DYYYSettingsHelper（设置依赖、入口、协议弹窗）；DYYYUtils（IP 属地、颜色、
   窗口查找、缓存路径等可复用逻辑）。
+- 上游同步模块：`DYYYLoginBypassManager`/`DYYYLoginRepairHooks`（登录兼容）、
+  `DYYYPrivacyRecordUploadGuard`/`DYYYPrivacyHooks`（访客与浏览记录拦截）、
+  `DYYYFeatureUI`/`DYYYFeatureHooks`（应用下载引流、直播伴侣提示）、
+  `DYYYHideMessageAndMinePageHooks`（消息/我的页隐藏）、`DYYYExactInteractionCountHooks`
+  （完整互动数）、`DYYYRuntimeHookInstaller`（运行时 Hook 签名校验）。
+- 协调器：`DYYYCommentPlaybackCoordinator`/`DYYYCommentPlaybackHooks`（原生评论暂停恢复）、
+  `DYYYCommentBlurCoordinator`（评论毛玻璃）、`DYYYFullscreenCoordinator`/`DYYYFullscreenGeometry`
+  （全屏布局与纯几何计算）、`DYYYFloatingButtonCoordinator`（悬浮按钮显隐）、
+  `DYYYDownloadScheduler`（下载并发/等待队列/取消调度）。
 - UI：自定义视图/弹窗均 `.h/.m` 配对，在设置控制器组合。
 - 数据：`CityManager`（城市映射 + GeoNames）、`DYYYConstants.h`（Keys/URL/通知名）、
   `AwemeHeaders.h`（抖音私有类/Category/宏/声明集中处）。

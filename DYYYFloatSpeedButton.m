@@ -371,6 +371,27 @@ void updateSpeedButtonVisibility() {
     }
 }
 
+/** 将倍速悬浮按钮挂到指定窗口（上游协调器入口）；是否显示由 DYYYFloatingButtonCoordinator 决定。 */
++ (void)attachToWindow:(UIWindow *)window interactionController:(UIViewController *)controller {
+    if (!speedButton) {
+        CGFloat size = speedButtonSize;
+        CGRect frame = CGRectMake((window.bounds.size.width - size) / 2.0, (window.bounds.size.height - size) / 2.0, size, size);
+        speedButton = [(FloatingSpeedButton *)[self alloc] initWithFrame:frame];
+        // 新控件先隐藏，是否显示由协调器决定。
+        speedButton.hidden = YES;
+        updateSpeedButtonUI();
+    }
+    if (speedButton.interactionController != controller) {
+        speedButton.interactionController = controller;
+        [speedButton resetButtonState];
+    }
+    if (speedButton.window != window) {
+        [window addSubview:speedButton];
+        [speedButton loadSavedPosition];
+        [speedButton resetFadeTimer];
+    }
+}
+
 - (instancetype)initWithFrame:(CGRect)frame {
     self = [super initWithFrame:frame];
     if (self) {

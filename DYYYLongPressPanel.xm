@@ -24,7 +24,6 @@ static NSInteger gDYYYModernPanelCustomGroupCount = 0;
 - (NSArray *)dataArray {
     // 面板一弹出就记下当前作品，面板里的保存项落到相册时才带得上说明文字。
     [DYYYManager setAlbumDescriptionContextWithAwemeModel:self.awemeModel];
-
     // 检查是否开启精简模式
     BOOL simplifyPanel = DYYYGetBool(@"DYYYSimplifyLongPressPanel");
 
@@ -918,7 +917,6 @@ static NSInteger gDYYYModernPanelCustomGroupCount = 0;
 
     // 面板一弹出就记下当前作品，面板里的保存项落到相册时才带得上说明文字。
     [DYYYManager setAlbumDescriptionContextWithAwemeModel:self.awemeModel];
-
     NSArray *originalArray = %orig;
     if (!originalArray) {
         originalArray = @[];
@@ -1671,7 +1669,8 @@ static NSInteger gDYYYModernPanelCustomGroupCount = 0;
     for (id item in inputArray) {
         NSString *className = NSStringFromClass([item class]);
 
-        BOOL shouldFilter = ([className isEqualToString:@"AWECommentIMSwiftImpl.CommentLongPressPanelForwardElement"] &&
+        BOOL shouldFilter = ([className isEqualToString:@"AWECommentLongPressPanelSwiftImpl.CommentLongPressPanelFavoriteCommentElement"] && DYYYGetBool(@"DYYYHideCommentLongPressFavorite")) ||
+                            ([className isEqualToString:@"AWECommentIMSwiftImpl.CommentLongPressPanelForwardElement"] &&
                              [[NSUserDefaults standardUserDefaults] boolForKey:@"DYYYHideCommentLongPressDaily"]) ||
 
                             ([className isEqualToString:@"AWECommentLongPressPanelSwiftImpl.CommentLongPressPanelFavoriteCommentElement"] &&

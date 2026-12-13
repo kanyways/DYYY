@@ -27,8 +27,16 @@ typedef NS_ENUM(NSUInteger, DYEdgeMode) {
     DYEdgeModeVolume = 2,
 };
 
+@class AWEPlayInteractionContext;
+@class _TtC33AWECommentPanelContainerSwiftImpl31CommentViewControllerStateModel;
+
 @interface UIView (DYYYGlobalAlpha)
 - (void)dyyy_applyGlobalTransparency;
+@end
+
+// 抖音动态主题色
+@interface UIColor (DYYYHostThemeColors)
++ (UIColor *)awe_colorNamed:(NSString *)name;
 @end
 
 // 音量控制
@@ -108,6 +116,7 @@ typedef NS_ENUM(NSUInteger, DYEdgeMode) {
 @property(retain, nonatomic) NSString *secUserID;
 @property(copy, nonatomic) NSString *signature;
 @property(copy, nonatomic) AWEURLModel *avatarMedium;
+@property(retain, nonatomic) NSString *userID;
 - (NSString *)uniqueIDForShow;
 - (NSString *)tiktokDisplayID;
 @end
@@ -244,6 +253,7 @@ typedef NS_ENUM(NSUInteger, DYEdgeMode) {
 @end
 
 @interface AWEPlayVideoViewController : UIViewController
+- (CGSize)getPlayerVideoSize;
 @property(nonatomic, strong) AWEAwemeModel *model;
 - (BOOL)enableHDR;
 - (void)setEnableHDR:(BOOL)enableHDR;
@@ -383,6 +393,9 @@ typedef NS_ENUM(NSUInteger, DYEdgeMode) {
 - (void)speedButtonTapped:(id)sender;
 - (void)buttonTouchDown:(id)sender;
 - (void)buttonTouchUp:(id)sender;
+
+@property(nonatomic, weak) id richContentContainer;
+@property(nonatomic, strong) AWEPlayInteractionContext *context;
 @end
 
 @interface HTSLiveRoomStatsMessage : NSObject
@@ -390,6 +403,8 @@ typedef NS_ENUM(NSUInteger, DYEdgeMode) {
 @end
 
 @interface AWEFeedVideoButton : UIButton
+
+- (void)setLabelString:(NSString *)labelString;
 @end
 
 @interface AWEMusicCoverButton : UIButton
@@ -535,6 +550,10 @@ typedef NS_ENUM(NSUInteger, DYEdgeMode) {
 @interface AWERLSegmentView : UIView
 @end
 
+// 评论富文本控件。
+@interface YYLabel : UIView
+@end
+
 @interface AWEBaseListViewController : UIViewController
 - (void)applyBlurEffectIfNeeded;
 - (UILabel *)findCommentLabel:(UIView *)view;
@@ -565,6 +584,11 @@ typedef NS_ENUM(NSUInteger, DYEdgeMode) {
 
 @interface AWEStoryContainerCollectionView : UIView
 @end
+
+@interface AWEPlayInteractionCommentPanelController : NSObject
+- (void)performCommentAction;
+@end
+
 
 @interface AWELiveNewPreStreamViewController : UIViewController
 @end
@@ -1319,6 +1343,12 @@ typedef NS_ENUM(NSUInteger, DYEdgeMode) {
 @end
 @interface AWEAwemeDetailTableViewController : UIViewController
 - (BOOL)prefersStatusBarHidden;
+- (CGFloat)baseTableViewBottomInset;
+- (UIView *)activeBottomBar;
+- (UITableView *)tableView;
+- (NSUInteger)currentVisibleCellIndex;
+- (void)updateTableViewLayoutForTargetPageIndex:(NSInteger)index;
+- (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath;
 @end
 @interface AWEAwemeHotSpotTableViewController : UIViewController
 - (BOOL)prefersStatusBarHidden;
@@ -1328,6 +1358,9 @@ typedef NS_ENUM(NSUInteger, DYEdgeMode) {
 @end
 @interface AFDPureModePageContainerViewController : UIViewController
 - (BOOL)prefersStatusBarHidden;
+- (CGRect)getPureModeContainerFrame;
+@end
+@interface AFDPureModePageListViewController : UIViewController
 @end
 
 @interface AWEFeedUnfollowFamiliarFollowAndDislikeView : UIView
@@ -1408,6 +1441,9 @@ typedef NS_ENUM(NSUInteger, DYEdgeMode) {
 @interface AWENormalModeTabBarController : UIViewController
 @property(nonatomic, strong) AWENormalModeTabBar *awe_tabBar;
 - (void)handleApplicationWillEnterForeground:(NSNotification *)notification;
+// Tab 选中和当前根页面替换（用于悬浮按钮及时刷新）。
+- (void)setSelectedIndex:(NSUInteger)index;
+- (void)p_updateCurrentRootController:(UIViewController *)controller;
 @end
 
 @interface AWELeftSideBarWeatherLabel : UILabel
@@ -1450,10 +1486,11 @@ typedef NS_ENUM(NSUInteger, DYEdgeMode) {
 - (id)playVideoViewController;
 - (CGFloat)longPressFastSpeedValue;
 - (void)changeSpeed:(double)speed;
-- (void)handleLongPressLockedDoubleSpeedChanged:(id)arg1 gesture:(UIGestureRecognizer *)gesture;
+- (void)handleLongPressLockedDoubleSpeedChanged:(CGPoint)location gesture:(UIGestureRecognizer *)gesture;
 - (void)handleLongPressLockedSpeedBegan;
-- (void)handleLongPressLockedDoubleSpeedEnded:(id)arg1 gesture:(UIGestureRecognizer *)gesture;
-- (void)longPressSpeedControlDidChangeSpeed:(double)speed;
+- (void)handleLongPressLockedDoubleSpeedEnded:(CGPoint)location gesture:(UIGestureRecognizer *)gesture;
+- (void)longPressSpeedControlDidChangeSpeed:(id)speedControl;
+@property(nonatomic, assign) BOOL isLockSpeed;
 @end
 
 @interface AWEPlayInteractionDPlayerSpeedController : NSObject
@@ -1652,8 +1689,18 @@ typedef NS_ENUM(NSUInteger, DYEdgeMode) {
 - (void)onLinkIconContainerViewClicked:(id)arg1;
 @end
 
-@interface AWECodeGenCommonAnchorBasicInfoModel : UIViewController
-@property(copy, nonatomic) NSString *name;
+// 视频锚点模型，类型 2 为定位锚点。
+@interface AWEAnchorInfoModel : NSObject
+@property(nonatomic, assign) NSUInteger anchorType;
+@end
+
+@interface AWECodeGenCommonAnchorBasicInfoModel : NSObject
+@property(nonatomic, assign) int type;
+@property(nonatomic, copy) NSString *name;
+@end
+
+@interface AWECodeGenCommonAnchorModel : NSObject
+@property(nonatomic, strong) AWECodeGenCommonAnchorBasicInfoModel *basicInfoModel;
 @end
 
 @interface AWEFeedTemplateAnchorView : UIView
@@ -2133,4 +2180,117 @@ typedef NS_ENUM(NSUInteger, DYEdgeMode) {
 @interface DYYYLPShareHorizonSection : NSObject
 - (CGSize)sizeForItemAtIndex:(NSInteger)index model:(id)model collectionViewSize:(CGSize)size;
 - (void)configCell:(id)cell index:(NSInteger)index model:(id)model;
+@end
+
+// 新版评论容器的 Logos 映射名，运行时绑定 Swift 完整类名。
+@interface AWECommentPanelContainerSwiftImpl_CommentContainerInnerViewController : UIViewController
+@end
+
+#pragma mark - main 新增功能私有接口
+
+@interface AWEUserService : NSObject
++ (instancetype)sharedService;
+- (BOOL)isLogin;
+- (NSString *)userID;
+- (AWEUserModel *)currentLoginUser;
+@end
+
+@interface AWEUserServiceListener : NSObject
+- (void)didFinishLoginWithUid:(NSString *)userID;
+- (void)didFinishLogoutWithUid:(NSString *)userID;
+@end
+
+@interface TTAccountMulticast : NSObject
+- (void)broadcastLoginSuccess:(id)user platform:(id)platform reason:(long long)reason;
+@end
+
+@interface AWEPlayInteractionLikeViewSubElement : NSObject
+- (void)updateDiggCount;
+- (AWEAwemeModel *)model;
+- (AWEFeedVideoButton *)likeButton;
+- (AWEFeedVideoButton *)button;
+@end
+
+@interface AWEPlayInteractionDiversionBar : UIView
+@end
+
+@interface AWEPlayInteractionNewDiversionBarBottomElement : NSObject
+@property(nonatomic, strong) AWEPlayInteractionDiversionBar *diversionBarView;
+@end
+
+@interface AWEDouYinSelectUGBottomBarController : NSObject
+- (BOOL)canShowBottomBarForAweme:(id)aweme;
+- (void)updateBottomBarWithAweme:(id)aweme updateTiming:(BOOL)updateTiming;
+- (void)bottomBarAddedToContainer:(id)container;
+@property(nonatomic, strong) UIView *appGuideView;
+@property(nonatomic, strong) UIView *appGuideContainer;
+@end
+
+@interface AWEIMMessageTabNavBarResourceSlotComponent : NSObject
+- (BOOL)canShowInNaviBar;
+@end
+
+@interface AWEIMMessageTabNavBarResourceSlotComponentV2 : NSObject
+- (BOOL)canShowInNaviBar;
+@end
+
+@interface AWEProfileAvatarStoryPublishController : NSObject
+- (BOOL)canShow;
+- (void)updateUIWithContainerView:(UIView *)containerView anchorView:(UIView *)anchorView;
+@end
+
+@interface AWEProfileHeaderGenericOperationComponent : NSObject
+- (id)buildVirtualView:(id)data;
+- (void)updateComponentData:(id)data;
+@end
+
+@interface AFDPlayerAndInteractionService : NSObject
+- (void)statisticsVideoViewedWithID:(NSString *)itemID scene:(NSString *)scene;
+- (void)statisticsVideoViewedWithID:(NSString *)itemID
+                           authorID:(NSString *)authorID
+                       followStatus:(long long)followStatus
+                     followerStatus:(long long)followerStatus
+                            isStory:(BOOL)isStory
+                  isRequestDirectly:(BOOL)isRequestDirectly
+                              scene:(NSString *)scene;
+@end
+
+@interface AWENetworkService : NSObject
++ (id)postWithURLString:(NSString *)URLString params:(id)params completion:(id)completion;
++ (id)getWithURLString:(NSString *)URLString params:(id)params completion:(id)completion;
++ (id)requestWithURLString:(NSString *)URLString params:(id)params method:(id)method completion:(id)completion;
++ (id)postWithURLString:(NSString *)URLString params:(id)params headerField:(id)headerField completion:(id)completion;
++ (id)getWithURLString:(NSString *)URLString params:(id)params headerField:(id)headerField completion:(id)completion;
+@end
+
+@interface TTNetworkManager : NSObject
++ (instancetype)shareInstance;
+- (id)requestForJSONWithURL:(NSString *)url
+                     params:(id)params
+                     method:(NSString *)method
+           needCommonParams:(BOOL)needCommonParams
+                headerField:(id)headerField
+          requestSerializer:(Class)requestSerializerClass
+         responseSerializer:(Class)responseSerializerClass
+                 autoResume:(BOOL)autoResume
+                   callback:(id)callback;
+- (id)requestForJSONWithResponse:(NSString *)url
+                          params:(id)params
+                          method:(NSString *)method
+                needCommonParams:(BOOL)needCommonParams
+                     headerField:(id)headerField
+               requestSerializer:(Class)requestSerializerClass
+              responseSerializer:(Class)responseSerializerClass
+                      autoResume:(BOOL)autoResume
+                        callback:(id)callback;
+- (id)requestForBinaryWithResponse:(NSString *)url
+                            params:(id)params
+                            method:(NSString *)method
+                  needCommonParams:(BOOL)needCommonParams
+                       headerField:(id)headerField
+                          callback:(id)callback;
+@end
+
+@interface IESLiveFlowGuidanceFragment : NSObject
++ (BOOL)componentShouldActive:(id)attacher;
 @end

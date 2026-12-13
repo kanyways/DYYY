@@ -15,6 +15,7 @@
 @property(nonatomic, assign) BOOL dyyyJustRestoredFromEdgeHidden;
 @property(nonatomic, assign) CGFloat originalAlpha;
 + (void)reloadConfiguration;
++ (void)attachToWindow:(UIWindow *)window interactionController:(UIViewController *)controller;
 - (void)saveButtonPosition;
 - (void)loadSavedPosition;
 - (void)resetToDefaultPosition;
@@ -22,9 +23,10 @@
 - (void)dyyy_schedulePresentationTimersIfNeeded;
 - (void)toggleLockState;
 - (void)resetFadeTimer;
-- (void)dyyy_showEdgeIndicator;
-- (void)dyyy_hideEdgeIndicator;
+@property(nonatomic, assign) BOOL dyyyEdgeHiddenByClearMode;
 - (void)dyyy_restoreFromEdgeHidden;
+- (void)dyyy_hideEdgeIndicator;
+- (void)dyyy_showEdgeIndicator;
 @end
 
 #ifdef __cplusplus
@@ -46,16 +48,14 @@ extern BOOL DYYYNormalizeSpeedSettingsForRequiredSpeeds(void);
 extern FloatingSpeedButton *getSpeedButton(void);
 extern void showSpeedButton(void);
 extern void hideSpeedButton(void);
-extern void toggleSpeedButtonVisibility(void);
 extern NSArray *findViewControllersInHierarchy(UIViewController *rootViewController);
+extern void updateSpeedButtonVisibility(void);
 extern float getCurrentSpeed(void);
 extern NSInteger getCurrentSpeedIndex(void);
 extern void setCurrentSpeedIndex(NSInteger index);
 extern BOOL setCurrentSpeedValue(float speed);
 extern void updateSpeedButtonUI(void);
-extern void updateSpeedButtonVisibility(void);
 extern id DYYYCurrentSpeedInteractionController(void);
-extern void DYYYRefreshFloatSpeedButton(void);
 
 #ifdef __cplusplus
 }
