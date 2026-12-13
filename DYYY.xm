@@ -3618,6 +3618,18 @@ static char kDYYYCommentLabelLastTextKey;
 %group DYYYSettingsGesture
 
 %hook UIWindow
+// 摇一摇导出当前视图树到剪贴板（调试用）
+- (void)motionEnded:(UIEventSubtype)motion withEvent:(UIEvent *)event {
+    %orig;
+    if (motion == UIEventSubtypeMotionShake && DYYYGetBool(@"DYYYShakeExportViewTree")) {
+        UIWindow *win = [DYYYUtils getActiveWindow] ?: self;
+        NSString *tree = [DYYYUtils describeViewTree:win];
+        if (tree.length > 0) {
+            [UIPasteboard generalPasteboard].string = tree;
+            [DYYYUtils showToast:[NSString stringWithFormat:@"视图树已复制（%lu 字）", (unsigned long)tree.length]];
+        }
+    }
+}
 - (instancetype)initWithFrame:(CGRect)frame {
     UIWindow *window = %orig(frame);
     if (window) {
@@ -5852,10 +5864,55 @@ static NSArray<NSString *> *dyyy_qualityRank = nil;
 // 改成按设置自动播放。由设置项 DYYYEnableAutoPlay 控制。
 %group AutoPlay
 
+// 详情页行高/翻页基准全部来自 fixedCellHeight（= tableView.awe_height，静态 xref 确认：
+// cellHeightAtIndex: / contentOffsetYForCellAtIndex: / indexForContentOffsetY: / 翻页吸附都读它）。
+// 原生表高是"屏高 - 底栏"(873)，DYYY 全屏会把表拉到屏高，但拉之前量过的行仍是 873，
+// 于是出现 873/956 混排 + 交互层再减一次底栏 = 少一截。这里让基准高度从一开始就是屏高。
+// 实现见文件末尾"抖音 41.x 前向兼容"段。
+static CGFloat DYYYDetailFullCellHeight(CGFloat orig);
+
+// 接管架构下 tableView 的真实 delegate 链：AWEDetailFeedListContainer → UIContainer → 这个类
+%hook AWEDetailFeedScrollDelegateContainer
+- (CGFloat)fixedCellHeight {
+    return DYYYDetailFullCellHeight(%orig);
+}
+%end
+
+// 从直播间/带直播卡的主页进详情时，普通视频行高不走 fixedCellHeight，而是 originalTableViewHeight
+// （进页面时记下的原生表高 873；-[AWEAwemeDetailTableViewController cellHeightAtIndex:] 的
+// others_homepage + adLiveStreamShowCount>=1 分支，翻页偏移也按它算）。同样提到屏高。
+%hook AWEUserProfileAdDataLayer
+- (CGFloat)originalTableViewHeight { return DYYYDetailFullCellHeight(%orig); }
+- (void)setOriginalTableViewHeight:(CGFloat)height { %orig(DYYYDetailFullCellHeight(height)); }
+%end
+
+%hook AWEUserProFileAdVideoDataController
+- (CGFloat)originalTableViewHeight { return DYYYDetailFullCellHeight(%orig); }
+- (void)updateOriginalTableViewHeight:(CGFloat)height { %orig(DYYYDetailFullCellHeight(height)); }
+%end
+
+%hook AWELivePostWorkLiveCardLayoutController
+- (CGFloat)originalTableViewHeight { return DYYYDetailFullCellHeight(%orig); }
+- (void)setOriginalTableViewHeight:(CGFloat)height { %orig(DYYYDetailFullCellHeight(height)); }
+%end
+
+%hook AWELivePostWorkLiveCardLayoutDataLayer
+// 作者正在直播时，主页作品详情用这套"直播卡布局"算行高和翻页偏移：
+// normalHeight = normalTableViewHeightProvider() ?: originalTableViewHeight。
+// provider 是个 block（返回 屏高-底栏=873），所以只改 originalTableViewHeight 不生效，要改这里。
+- (CGFloat)normalHeight { return DYYYDetailFullCellHeight(%orig); }
+- (CGFloat)originalTableViewHeight { return DYYYDetailFullCellHeight(%orig); }
+- (void)setOriginalTableViewHeight:(CGFloat)height { %orig(DYYYDetailFullCellHeight(height)); }
+%end
+
 %hook AWEAwemeDetailTableViewController
 
 - (BOOL)hasIphoneAutoPlaySwitch {
     return YES;
+}
+
+- (CGFloat)fixedCellHeight {
+    return DYYYDetailFullCellHeight(%orig);
 }
 
 %end
@@ -5893,6 +5950,17 @@ static NSArray<NSString *> *dyyy_qualityRank = nil;
 
 %end
 
+// DPlayer 流（新版主信息流）长按倍速：值源/手势/应用分别在 AWEDSpeed* 容器族上。
+static BOOL dyyyDPSpeedGestureActive = NO;
+static CGFloat dyyyDPSpeedCurrent = 0;
+static CGFloat DYYYLongPressSetSpeedValue(void) {
+    if (dyyyDPSpeedGestureActive && dyyyDPSpeedCurrent > 0) {
+        return dyyyDPSpeedCurrent;
+    }
+    float s = DYYYGetFloat(@"DYYYLongPressSpeed");
+    return (s == 0) ? 2.0 : s;
+}
+
 %hook AWEPlayInteractionSpeedController
 
 // 长按倍速手势状态。注意这是进程级 static（而非实例变量）——
@@ -5902,6 +5970,11 @@ static CGFloat currentLongPressSpeed = 0;
 static BOOL isGestureActive = NO;
 
 - (CGFloat)longPressFastSpeedValue {
+    // 41.x：长按期间抖音会持续读取本方法来驱动倍速；
+    // 上下滑时必须返回实时档位，否则会被原值压回（表现为固定在设定值无法调档）。
+    if (isGestureActive && currentLongPressSpeed > 0) {
+        return currentLongPressSpeed;
+    }
     float longPressSpeed = DYYYGetFloat(@"DYYYLongPressSpeed");
     if (longPressSpeed == 0) {
         longPressSpeed = 2.0;
@@ -6025,16 +6098,75 @@ static BOOL isGestureActive = NO;
 %end
 %end
 
+// DPlayer 流（新版）长按倍速：把老架构逻辑移植到 AWEDSpeed* 容器族（哪个活哪个生效）
+%hook AWEDSpeedCoreContainer
+- (double)longPressFastSpeedValue {
+    double v = (double)DYYYLongPressSetSpeedValue();
+    return v;
+}
+
+- (void)handleFastSpeed:(id)gesture {
+    %orig;
+    if (!DYYYGetBool(@"DYYYEnableLongPressSpeedGesture")) {
+        return;
+    }
+    if (![gesture isKindOfClass:[UIGestureRecognizer class]]) {
+        return;
+    }
+    UIGestureRecognizer *g = (UIGestureRecognizer *)gesture;
+    CGPoint location = [g locationInView:g.view];
+    static CGFloat dpInitialY = 0;
+    if (g.state == UIGestureRecognizerStateBegan) {
+        dpInitialY = location.y;
+        dyyyDPSpeedGestureActive = YES;
+        float s = DYYYGetFloat(@"DYYYLongPressSpeed");
+        dyyyDPSpeedCurrent = (s == 0) ? 2.0 : s;
+    } else if (g.state == UIGestureRecognizerStateChanged && dyyyDPSpeedGestureActive) {
+        CGFloat deltaY = location.y - dpInitialY;
+        if (fabs(deltaY) > 10.0) {
+            CGFloat newSpeed = dyyyDPSpeedCurrent + ((deltaY > 0) ? 0.25 : -0.25);
+            newSpeed = MAX(0.5, MIN(3.0, newSpeed));
+            if (newSpeed != dyyyDPSpeedCurrent) {
+                dyyyDPSpeedCurrent = newSpeed;
+                dpInitialY = location.y;
+                ((void (*)(id, SEL, double))objc_msgSend)(self, @selector(changeSpeed:), (double)newSpeed);
+            }
+        }
+    } else if (g.state == UIGestureRecognizerStateEnded || g.state == UIGestureRecognizerStateCancelled) {
+        dyyyDPSpeedGestureActive = NO;
+        dyyyDPSpeedCurrent = 0;
+        dpInitialY = 0;
+    }
+}
+%end
+
+%hook AWEDSpeedFeedContainer
+- (double)longPressFastSpeedValue {
+    double v = (double)DYYYLongPressSetSpeedValue();
+    return v;
+}
+%end
+
+%hook AWEDSpeedPinchContainer
+- (double)longPressFastSpeedValue {
+    return (double)DYYYLongPressSetSpeedValue();
+}
+%end
+
+%hook AFDPureModePageLongPressFastSpeedController
+- (double)longPressFastSpeedValue {
+    return (double)DYYYLongPressSetSpeedValue();
+}
+%end
+
 %hook UILabel
 
 - (void)setText:(NSString *)text {
     UIView *superview = self.superview;
 
     if ([superview isKindOfClass:%c(AFDFastSpeedView)] && text) {
-        CGFloat displaySpeed = isGestureActive && currentLongPressSpeed > 0 ? currentLongPressSpeed : DYYYGetFloat(@"DYYYLongPressSpeed");
-        if (displaySpeed == 0) {
-            displaySpeed = 2.0;
-        }
+        // 结合"设置长按默认倍数"的值（上下滑时为实时档位），只替换官方文案里的数字，保留原样式
+        CGFloat displaySpeed = DYYYLongPressSetSpeedValue();
 
         NSString *speedString = [NSString stringWithFormat:@"%.2f", displaySpeed];
         if ([speedString hasSuffix:@".00"]) {
@@ -6065,7 +6197,7 @@ static BOOL isGestureActive = NO;
 %end
 
 // 强制启用保存他人头像
-%hook AFDProfileAvatarFunctionManager
+%hook AWEProfileAvatarFunctionManager
 - (BOOL)shouldShowSaveAvatarItem {
     BOOL shouldEnable = DYYYGetBool(@"DYYYEnableSaveAvatar");
     if (shouldEnable) {
@@ -7121,7 +7253,6 @@ static void DYYYApplyAvatarFollowPromptSettingsWithRetry(id owner) {
     }
 }
 %end
-
 // 首页头像隐藏和透明
 %hook AWEAdAvatarView
 - (void)layoutSubviews {
@@ -7653,6 +7784,10 @@ static void DYYYApplyAvatarFollowPromptSettingsWithRetry(id owner) {
 
 %hook AWEPlayInteractionFollowPromptView
 
+// 41.x 加号是普通 UIImageView（不再是 LOTAnimationView），旧的 LOTAnimationView hook 匹配不到。
+// 两个开关语义不同：
+//   移除头像加号 (DYYYHideFollowPromptView / 隐藏头像按钮)：整块隐藏且不可点
+//   隐藏头像加号 (DYYYHideLOTAnimationView)：只把内容变透明，原位置仍可点
 - (void)layoutSubviews {
     %orig;
 
@@ -7662,6 +7797,33 @@ static void DYYYApplyAvatarFollowPromptSettingsWithRetry(id owner) {
             return;
         }
     }
+
+    static char kDYYYPlusAlphaTouchedKey;
+    BOOL hidePlus = DYYYGetBool(@"DYYYHideLOTAnimationView");
+    NSString *transparencyValue = [[NSUserDefaults standardUserDefaults] objectForKey:@"DYYYAvatarViewTransparency"];
+    CGFloat targetAlpha = -1;
+    if (hidePlus) {
+        targetAlpha = 0.0;
+    } else if (transparencyValue.length > 0) {
+        CGFloat v = [transparencyValue floatValue];
+        if (v >= 0.0 && v <= 1.0) targetAlpha = v;
+    }
+
+    if (targetAlpha >= 0) {
+        for (UIView *sub in self.subviews) {
+            if (fabs(sub.alpha - targetAlpha) > 0.01) sub.alpha = targetAlpha;
+        }
+        objc_setAssociatedObject(self, &kDYYYPlusAlphaTouchedKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    } else if (objc_getAssociatedObject(self, &kDYYYPlusAlphaTouchedKey)) {
+        // 开关被关掉后恢复
+        for (UIView *sub in self.subviews) sub.alpha = 1.0;
+        objc_setAssociatedObject(self, &kDYYYPlusAlphaTouchedKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+}
+
+- (void)setHidden:(BOOL)hidden {
+    if (DYYYGetBool(@"DYYYHideAvatarButton") || DYYYGetBool(@"DYYYHideFollowPromptView")) hidden = YES;
+    %orig(hidden);
 }
 
 - (void)didMoveToWindow {
@@ -8581,7 +8743,7 @@ static void DYYYLiveDurationInstallFromInnerFeedCell(id cell) {
 %end
 
 // 图文状态栏
-%hook AWEFullPageFeedNewContainerViewController
+%hook AWEFullPageFeedContainerViewController
 - (BOOL)prefersStatusBarHidden {
     if (DYYYGetBool(@"DYYYHideStatusbar")) {
         return YES;
@@ -8993,7 +9155,7 @@ static NSHashTable *processedParentViews = nil;
 }
 %end
 
-%hook AWEProfilePostEmptyPublishGuideCollectionViewCell
+%hook AWEProfilePublishGuideCollectionViewCell
 
 - (void)didMoveToSuperview {
     %orig;
@@ -9006,7 +9168,7 @@ static NSHashTable *processedParentViews = nil;
 
 %end
 
-%hook AWEProfileTaskCardStyleListCollectionViewCell
+%hook AWEUserProfileUGCTaskCardStyleListCollectionViewCell
 - (BOOL)shouldShowPublishGuide {
     if (DYYYGetBool(@"DYYYHidePostView")) {
         return NO;
@@ -13361,7 +13523,7 @@ static BOOL DYYYCommentPauseOwnsPlayback(void) {
 }
 %end
 
-%hook AWEFeedTableViewCell
+%hook AWEFeedViewCell
 - (void)prepareForReuse {
     if (hideButton && hideButton.isElementsHidden) {
         [hideButton hideUIElements];
@@ -13369,15 +13531,6 @@ static BOOL DYYYCommentPauseOwnsPlayback(void) {
     %orig;
 }
 
-- (void)layoutSubviews {
-    %orig;
-    if (hideButton && hideButton.isElementsHidden) {
-        [hideButton hideUIElements];
-    }
-}
-%end
-
-%hook AWEFeedViewCell
 - (void)layoutSubviews {
     if (hideButton && hideButton.isElementsHidden) {
         [hideButton hideUIElements];
@@ -14119,6 +14272,8 @@ static BOOL DYYYIsDouyin41OrLater(void);
 
 %hook AWEAwemeDetailTableView
 
+// 个人主页作品详情：表被约束成"少一个底栏高度"（如 956→873）。
+// 在 setFrame: 里就直接拉满到父视图高度，避免先显示矮一帧再纠正导致切视频抖动。
 - (void)setFrame:(CGRect)frame {
     if (DYYYGetBool(@"DYYYEnableFullScreen")) {
         BOOL handled = NO;
@@ -14251,7 +14406,7 @@ static BOOL DYYYIsDouyin41OrLater(void);
 }
 %end
 
-%hook _TtC21AWEIncentiveSwiftImpl29IncentivePendantContainerView
+%hook _TtC21AWEIncentiveSwiftImpl20PendantContainerView
 - (void)layoutSubviews {
     %orig;
     if (DYYYGetBool(@"DYYYHidePendantGroup")) {
@@ -15176,12 +15331,12 @@ static void DYYYHideDouYinSelectAppGuideViews(id owner) {
         }
 
         // 动态获取 Swift 类并初始化对应的组
-        Class commentHeaderGeneralClass = objc_getClass("AWECommentPanelHeaderSwiftImpl.CommentHeaderGeneralView");
+        Class commentHeaderGeneralClass = objc_getClass("AWECommentCommerceSwiftImpl.CommentHeaderGeneralView");
         if (commentHeaderGeneralClass) {
             %init(CommentHeaderGeneralGroup, AWECommentPanelHeaderSwiftImpl_CommentHeaderGeneralView = commentHeaderGeneralClass);
         }
 
-        Class commentHeaderGoodsClass = objc_getClass("AWECommentPanelHeaderSwiftImpl.CommentHeaderGoodsView");
+        Class commentHeaderGoodsClass = objc_getClass("AWECommentCommerceSwiftImpl.CommentHeaderGoodsView");
         if (commentHeaderGoodsClass) {
             %init(CommentHeaderGoodsGroup, AWECommentPanelHeaderSwiftImpl_CommentHeaderGoodsView = commentHeaderGoodsClass);
         }
@@ -15590,10 +15745,91 @@ static char kDYYY41PlusAlphaTouchedKey;
 %end
 %end
 
+#pragma mark - 旧版本类名兼容（39.x/40.x，类不存在时 Logos 自动跳过）
+
+%group DYYYLegacyClassCompatGroup
+
+// 40.3.0 保存他人头像旧类（41.x 迁到 AWEProfileAvatarFunctionManager）
+%hook AFDProfileAvatarFunctionManager
+- (BOOL)shouldShowSaveAvatarItem {
+    if (DYYYGetBool(@"DYYYEnableSaveAvatar")) {
+        return YES;
+    }
+    return %orig;
+}
+%end
+
+// 41.x 图文/全屏容器（不带 New）之外，40.x 仍使用旧类名
+%hook AWEFullPageFeedNewContainerViewController
+- (BOOL)prefersStatusBarHidden {
+    if (DYYYGetBool(@"DYYYHideStatusbar")) {
+        return YES;
+    }
+    if (DYYYGetBool(@"DYYYHideStatusBarOnClear") && hideButton && hideButton.isElementsHidden) {
+        return YES;
+    }
+    if (class_getInstanceMethod([self class], @selector(prefersStatusBarHidden)) !=
+        class_getInstanceMethod([%c(AWEFullPageFeedNewContainerViewController) class], @selector(prefersStatusBarHidden))) {
+        return %orig;
+    }
+    return NO;
+}
+%end
+
+// 39.x/40.x 主页发布引导与任务卡旧类名（41.x 见 DYYYProfilePublishGuideCellGroup/DYYYProfileUGCTaskCardGroup）
+%hook AWEProfilePostEmptyPublishGuideCollectionViewCell
+- (void)didMoveToSuperview {
+    %orig;
+    if (DYYYGetBool(@"DYYYHidePostView") && [(UIView *)self superview]) {
+        [(UIView *)self setHidden:YES];
+    }
+}
+%end
+
+%hook AWEProfileTaskCardStyleListCollectionViewCell
+- (BOOL)shouldShowPublishGuide {
+    if (DYYYGetBool(@"DYYYHidePostView")) {
+        return NO;
+    }
+    return %orig;
+}
+%end
+
+// 40.3.0 红包激励挂件旧类名（41.x 为 20PendantContainerView）
+%hook _TtC21AWEIncentiveSwiftImpl29IncentivePendantContainerView
+- (void)layoutSubviews {
+    %orig;
+    if (DYYYGetBool(@"DYYYHidePendantGroup")) {
+        [self removeFromSuperview];
+    }
+}
+%end
+
+// 清屏模式下 cell 复用时重新隐藏元素（所有版本共用）
+%hook AWEFeedTableViewCell
+- (void)prepareForReuse {
+    if (hideButton && hideButton.isElementsHidden) {
+        [hideButton hideUIElements];
+    }
+    %orig;
+}
+
+- (void)layoutSubviews {
+    %orig;
+    if (hideButton && hideButton.isElementsHidden) {
+        [hideButton hideUIElements];
+    }
+}
+%end
+
+%end
+
 %ctor {
     if (![[NSUserDefaults standardUserDefaults] boolForKey:@"DYYYUserAgreementAccepted"]) {
         return;
     }
+
+    %init(DYYYLegacyClassCompatGroup);
 
     // ---- 类名迁移：类存在就挂。39.9.0+ 各版本的新旧类名并存情况不同，重复挂钩逻辑一致 ----
     if (objc_getClass("AWEProfileAvatarFunctionManager")) {
