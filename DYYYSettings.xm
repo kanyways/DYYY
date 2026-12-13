@@ -2671,7 +2671,7 @@ void showDYYYSettingsVC(UIViewController *rootVC, BOOL hasAgreed) {
       NSMutableArray *accountItems = [NSMutableArray arrayWithObject:[DYYYSettingsHelper createSettingItem:@{
           @"identifier" : @"DYYYEnableLoginBypass",
           @"title" : @"启用绕登录",
-          @"subTitle" : @"开启后可绕过登录时低版本/风险提示，登录成功后自动关闭",
+          @"subTitle" : @"开启后可绕过登录时低版本/风险提示，登录成功后自动关闭；开启期间部分账号接口可能提示参数异常",
           @"detail" : @"",
           @"cellType" : @37,
           @"imageName" : @"ic_unlocknew_outlined_20"

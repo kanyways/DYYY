@@ -4,7 +4,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 @interface DYYYLoginBypassManager : NSObject
 
-/// 首次注入时按官方登录态写入默认开关；未登录默认开，已登录默认关。
+/// 首次注入时写入默认开关：默认关闭，只有用户在设置中手动开启才生效。
 + (void)configureInitialStateIfNeeded;
 
 /// 运行时门控：含首次配置 pending 时对已登录态的即时抑制，避免短暂误开。

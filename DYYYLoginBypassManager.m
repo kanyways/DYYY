@@ -153,8 +153,9 @@ static atomic_bool dyyyLoginBypassEnabled = false;
 #pragma mark - Defaults / initial configuration
 
 + (void)reloadCachedPreference {
+    // 默认关闭：键不存在一律按关闭处理，只有用户手动开启才生效。
     id storedValue = [NSUserDefaults.standardUserDefaults objectForKey:kDYYYLoginBypassManagerEnabledKey];
-    atomic_store_explicit(&dyyyLoginBypassEnabled, storedValue == nil || [storedValue boolValue], memory_order_release);
+    atomic_store_explicit(&dyyyLoginBypassEnabled, storedValue != nil && [storedValue boolValue], memory_order_release);
 }
 
 + (BOOL)hasPersistentLoginBypassSetting {
@@ -190,11 +191,10 @@ static atomic_bool dyyyLoginBypassEnabled = false;
         return NO;
     }
 
-    BOOL shouldEnable = loginState == DYYYOfficialAccountLoginStateLoggedOut;
-    [self persistLoginBypassEnabled:shouldEnable];
-    NSLog(@"[DYYY][绕登录] 首次配置已完成，当前账号%@登录，绕登录已%@",
-          shouldEnable ? @"未" : @"已",
-          shouldEnable ? @"开启" : @"关闭");
+    // 默认关闭：登录态未知时也写入关闭，避免自动启用导致主页等接口参数异常。
+    [self persistLoginBypassEnabled:NO];
+    NSLog(@"[DYYY][绕登录] 首次配置已完成，当前账号%@登录，绕登录保持关闭（需手动开启）",
+          loginState == DYYYOfficialAccountLoginStateLoggedIn ? @"已" : @"未");
     return YES;
 }
 
@@ -209,7 +209,7 @@ static atomic_bool dyyyLoginBypassEnabled = false;
       retryDelays = @[ @0.2, @0.8, @2.0 ];
     });
     if (retryIndex >= retryDelays.count) {
-        NSLog(@"[DYYY][绕登录] 首次配置登录态仍未知，保持运行时默认开启");
+        NSLog(@"[DYYY][绕登录] 首次配置登录态仍未知，保持默认关闭");
         return;
     }
 
@@ -239,6 +239,21 @@ static atomic_bool dyyyLoginBypassEnabled = false;
       if (dyyyLoginBypassDefaultsDomainName.length == 0) {
           return;
       }
+
+      // 迁移：旧版会在未登录首次安装时自动写入 YES；升级后一次性改回关闭，
+      // 避免包名/URL 伪装导致主页等接口返回"参数异常"。用户仍可在设置中手动重新开启。
+      static NSString *const kDYYYLoginBypassDefaultOffMigrationKey = @"DYYYLoginBypassDefaultOffMigrated";
+      NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+      if (![defaults boolForKey:kDYYYLoginBypassDefaultOffMigrationKey]) {
+          [defaults setBool:YES forKey:kDYYYLoginBypassDefaultOffMigrationKey];
+          if ([defaults objectForKey:kDYYYLoginBypassManagerEnabledKey] != nil &&
+              [defaults boolForKey:kDYYYLoginBypassManagerEnabledKey]) {
+              [self persistLoginBypassEnabled:NO];
+              NSLog(@"[DYYY][绕登录] 迁移：旧版自动开启的绕登录已改为默认关闭");
+          }
+          [defaults synchronize];
+      }
+
       if ([self hasPersistentLoginBypassSetting]) {
           if ([self officialAccountLoginState] == DYYYOfficialAccountLoginStateLoggedIn) {
               dyyyLoginBypassPostLoginNetworkRestore = YES;
@@ -246,7 +261,7 @@ static atomic_bool dyyyLoginBypassEnabled = false;
           return;
       }
 
-      // 同步探测：已登录场景尽早写 NO，避免 registerDefaults=YES 造成短暂误开。
+      // 同步探测：默认关闭；已登录时还要记录会话恢复，避免网络伪装残留。
       DYYYOfficialAccountLoginState loginState = [self officialAccountLoginState];
       if (loginState == DYYYOfficialAccountLoginStateLoggedIn) {
           dyyyLoginBypassPostLoginNetworkRestore = YES;
@@ -255,8 +270,8 @@ static atomic_bool dyyyLoginBypassEnabled = false;
           return;
       }
       if (loginState == DYYYOfficialAccountLoginStateLoggedOut) {
-          [self persistLoginBypassEnabled:YES];
-          NSLog(@"[DYYY][绕登录] 首次同步配置：未登录，绕登录已开启");
+          [self persistLoginBypassEnabled:NO];
+          NSLog(@"[DYYY][绕登录] 首次同步配置：未登录，绕登录保持关闭（需手动开启）");
           return;
       }
 
