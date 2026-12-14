@@ -2214,6 +2214,10 @@ typedef NS_ENUM(NSUInteger, DYEdgeMode) {
 @interface AWEPlayInteractionDiversionBar : UIView
 @end
 
+// 41.5+ 分享给朋友提示容器（旧类 AWEPlayInteractionStrongifyShareContentView 已移除）
+@interface AWEIMFeedQuickShareContentView : UIView
+@end
+
 @interface AWEPlayInteractionNewDiversionBarBottomElement : NSObject
 @property(nonatomic, strong) AWEPlayInteractionDiversionBar *diversionBarView;
 @end

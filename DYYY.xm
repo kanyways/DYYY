@@ -7576,6 +7576,23 @@ static void DYYYApplyAvatarFollowPromptSettingsWithRetry(id owner) {
 
 %end
 
+// 41.5+：旧类 AWEPlayInteractionStrongifyShareContentView 已移除，分享给朋友提示迁移到该类
+%hook AWEIMFeedQuickShareContentView
+
+- (void)layoutSubviews {
+    %orig;
+    if (DYYYGetBool(@"DYYYHideShareContentView")) {
+        UIView *parentView = self.superview;
+        if (parentView) {
+            parentView.hidden = YES;
+        } else {
+            self.hidden = YES;
+        }
+    }
+}
+
+%end
+
 
 %hook AWELeftSideBarEntranceView
 
@@ -14777,6 +14794,21 @@ static BOOL DYYYTryBlockPrivacyNetworkRequest(NSString *URLString, id completion
 }
 
 + (id)getWithURLString:(NSString *)URLString params:(id)params headerField:(id)headerField completion:(id)completion {
+    if (DYYYTryBlockPrivacyNetworkRequest(URLString, completion)) {
+        return nil;
+    }
+    return %orig;
+}
+
+// 实际接口名是 headers:（40.3/41.5 均如此）；补上以避免隐私拦截漏掉这两个变体。
++ (id)postWithURLString:(NSString *)URLString params:(id)params headers:(id)headers completion:(id)completion {
+    if (DYYYTryBlockPrivacyNetworkRequest(URLString, completion)) {
+        return nil;
+    }
+    return %orig;
+}
+
++ (id)getWithURLString:(NSString *)URLString params:(id)params headers:(id)headers completion:(id)completion {
     if (DYYYTryBlockPrivacyNetworkRequest(URLString, completion)) {
         return nil;
     }
