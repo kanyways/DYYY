@@ -1412,7 +1412,47 @@ void showDYYYSettingsVC(UIViewController *rootVC, BOOL hasAgreed) {
             @"title" : @"收藏二次确认",
             @"detail" : @"",
             @"cellType" : @6,
-            @"imageName" : @"ic_star_outlined_20"}
+            @"imageName" : @"ic_star_outlined_20"},
+          @{
+              @"identifier" : @"DYYYConfirmLike",
+              @"title" : @"点赞前确认",
+              @"subTitle" : @"点赞前弹出确认弹窗",
+              @"detail" : @"",
+              @"cellType" : @37,
+              @"imageName" : @"ic_thumbsup_outlined_20"
+          },
+          @{
+              @"identifier" : @"DYYYConfirmFavorite",
+              @"title" : @"收藏前确认",
+              @"subTitle" : @"收藏前弹出确认弹窗（与收藏二次确认互斥）",
+              @"detail" : @"",
+              @"cellType" : @37,
+              @"imageName" : @"ic_star_outlined_20"
+          },
+          @{
+              @"identifier" : @"DYYYConfirmFollow",
+              @"title" : @"关注前确认",
+              @"subTitle" : @"关注/取消关注前弹出确认弹窗（与关注二次确认互斥）",
+              @"detail" : @"",
+              @"cellType" : @37,
+              @"imageName" : @"ic_personcircleclean_outlined_20"
+          },
+          @{
+              @"identifier" : @"DYYYConfirmCommentLike",
+              @"title" : @"评论点赞前确认",
+              @"subTitle" : @"给评论点赞前弹出确认弹窗",
+              @"detail" : @"",
+              @"cellType" : @37,
+              @"imageName" : @"ic_heart_outlined_20"
+          },
+          @{
+              @"identifier" : @"DYYYConfirmCommentDislike",
+              @"title" : @"评论点踩前确认",
+              @"subTitle" : @"给评论点踩前弹出确认弹窗",
+              @"detail" : @"",
+              @"cellType" : @37,
+              @"imageName" : @"ic_thumbsdown_outlined_20"
+          }
       ];
 
       for (NSDictionary *dict in securitySettings) {

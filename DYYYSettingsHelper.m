@@ -141,6 +141,10 @@
               @"DYYYSkipAllLive" : @[ @"DYYYSkipLive" ],
               @"DYYYHideEntry" : @[ @"DYYYRemoveEntry" ],
               @"DYYYRemoveEntry" : @[ @"DYYYHideEntry" ],
+              @"DYYYFollowTips" : @[ @"DYYYConfirmFollow" ],
+              @"DYYYConfirmFollow" : @[ @"DYYYFollowTips" ],
+              @"DYYYCollectTips" : @[ @"DYYYConfirmFavorite" ],
+              @"DYYYConfirmFavorite" : @[ @"DYYYCollectTips" ],
           },
 
           // ===== 互斥激活配置 =====
