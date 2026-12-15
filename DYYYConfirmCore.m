@@ -33,14 +33,12 @@ BOOL DYYYConfirmEnabled(DYYYConfirmActionType action) {
         case DYYYConfirmActionCommentDislike: key = DYYYConfirmCommentDislikeEnabledKey; break;
         default: return NO;
     }
-    BOOL enabled = [NSUserDefaults.standardUserDefaults boolForKey:key];
+    BOOL enabled = DYYYGetBool(key);
     // 与旧版「关注/收藏二次确认」共存时让旧机制优先，避免连续弹两个确认框。
-    if (enabled && action == DYYYConfirmActionFavorite &&
-        [NSUserDefaults.standardUserDefaults boolForKey:@"DYYYCollectTips"]) {
+    if (enabled && action == DYYYConfirmActionFavorite && DYYYGetBool(@"DYYYCollectTips")) {
         return NO;
     }
-    if (enabled && action == DYYYConfirmActionFollow &&
-        [NSUserDefaults.standardUserDefaults boolForKey:@"DYYYFollowTips"]) {
+    if (enabled && action == DYYYConfirmActionFollow && DYYYGetBool(@"DYYYFollowTips")) {
         return NO;
     }
     return enabled;

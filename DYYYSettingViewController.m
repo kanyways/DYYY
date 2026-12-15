@@ -842,6 +842,14 @@ typedef NS_ENUM(NSInteger, DYYYSettingItemType) { DYYYSettingItemTypeSwitch, DYY
             conflictingKey = @"DYYYHideFollowPromptView";
         } else if ([item.key isEqualToString:@"DYYYHideFollowPromptView"]) {
             conflictingKey = @"DYYYHideLOTAnimationView";
+        } else if ([item.key isEqualToString:@"DYYYFollowTips"]) {
+            conflictingKey = @"DYYYConfirmFollow";
+        } else if ([item.key isEqualToString:@"DYYYConfirmFollow"]) {
+            conflictingKey = @"DYYYFollowTips";
+        } else if ([item.key isEqualToString:@"DYYYCollectTips"]) {
+            conflictingKey = @"DYYYConfirmFavorite";
+        } else if ([item.key isEqualToString:@"DYYYConfirmFavorite"]) {
+            conflictingKey = @"DYYYCollectTips";
         }
 
         if (conflictingKey) {
