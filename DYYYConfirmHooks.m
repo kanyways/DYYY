@@ -218,7 +218,10 @@ static void DYYYConfirmGate(const DYYYConfirmHook *hook, id owner, NSArray *argu
     id callback = hook->completion == -2 ? DYYYConfirmRead(subject, @"completionBlock") : DYYYConfirmArg(arguments, hook->completion);
     dispatch_block_t cancellation = callback ? DYYYConfirmCancelHandler(callback, hook, subject) : nil;
     if (callback && !cancellation) {
-        NSLog(@"[DYYY][操作确认] Unsupported completion: %s %s", hook->className, hook->selectorName);
+        // 无法构造取消回调时回退原实现，避免用户取消后调用方因收不到 completion 而一直等待。
+        NSLog(@"[DYYY][操作确认] Unsupported completion, skip confirmation: %s %s", hook->className, hook->selectorName);
+        operation();
+        return;
     }
     DYYYConfirmGuard(hook->action, hook->intent, owner, subject, operation, cancellation, confirmedUnfollow);
 }
