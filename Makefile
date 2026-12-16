@@ -36,9 +36,9 @@ include $(THEOS)/makefiles/common.mk
 
 TWEAK_NAME = DYYY
 
-DYYY_FILES = DYYY.xm DYYYFloatClearButton.xm DYYYFloatSpeedButton.m DYYYSettings.xm DYYYABTestHook.xm DYYYLongPressPanel.xm DYYYSettingsHelper.m DYYYImagePickerDelegate.m DYYYBackupPickerDelegate.m DYYYSettingViewController.m DYYYBottomAlertView.m DYYYCustomInputView.m DYYYOptionsSelectionView.m DYYYIconOptionsDialogView.m DYYYAboutDialogView.m DYYYKeywordListView.m DYYYFilterSettingsView.m DYYYConfirmCloseView.m DYYYToast.m DYYYManager.m DYYYUtils.m DYYYVersionAdapter.m CityManager.m AWMSafeDispatchTimer.m DYYYPrivacyRecordUploadGuard.m DYYYHighFPSHooks.m DYYYFPSOverlay.m DYYYExactInteractionCountHooks.m DYYYHideMessageAndMinePageHooks.m DYYYMediaChooserSheet.m DYYYRuntimeHookInstaller.m DYYYFullscreenCoordinator.m DYYYCommentBlurCoordinator.m DYYYFullscreenGeometry.m DYYYDownloadScheduler.m DYYYFloatingButtonCoordinator.m DYYYLoginBypassManager.m DYYYLoginRepairHooks.m DYYYLoginBypassHooks.xm DYYYConfirmCore.m DYYYConfirmPrompt.m DYYYConfirmHooks.m DYYYCommentBridge.m
+DYYY_FILES = DYYY.xm DYYYFloatClearButton.xm DYYYFloatSpeedButton.m DYYYSettings.xm DYYYABTestHook.xm DYYYLongPressPanel.xm DYYYSettingsHelper.m DYYYImagePickerDelegate.m DYYYBackupPickerDelegate.m DYYYSettingViewController.m DYYYBottomAlertView.m DYYYCustomInputView.m DYYYOptionsSelectionView.m DYYYIconOptionsDialogView.m DYYYAboutDialogView.m DYYYKeywordListView.m DYYYFilterSettingsView.m DYYYConfirmCloseView.m DYYYToast.m DYYYManager.m DYYYUtils.m DYYYVersionAdapter.m CityManager.m AWMSafeDispatchTimer.m DYYYPrivacyRecordUploadGuard.m DYYYHighFPSHooks.m DYYYFPSOverlay.m DYYYExactInteractionCountHooks.m DYYYHideMessageAndMinePageHooks.m DYYYMediaChooserSheet.m DYYYRuntimeHookInstaller.m DYYYFullscreenCoordinator.m DYYYCommentBlurCoordinator.m DYYYFullscreenGeometry.m DYYYDownloadScheduler.m DYYYFloatingButtonCoordinator.m DYYYLoginBypassManager.m DYYYLoginRepairHooks.m DYYYLoginBypassHooks.xm DYYYConfirmCore.m DYYYConfirmPrompt.m DYYYConfirmHooks.m DYYYCommentBridge.m DYYYRecallCore.m DYYYRecallStore.m DYYYRecallHooks.m
 DYYY_CFLAGS = -fobjc-arc -w
-DYYY_LDFLAGS = -weak_framework AVFAudio
+DYYY_LDFLAGS = -weak_framework AVFAudio -lsqlite3
 DYYY_FRAMEWORKS = CoreAudio
 CXXFLAGS += -std=c++11
 CCFLAGS += -std=c++11

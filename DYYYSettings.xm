@@ -1460,6 +1460,41 @@ void showDYYYSettingsVC(UIViewController *rootVC, BOOL hasAgreed) {
           [securityItems addObject:item];
       }
 
+      // 【消息防撤回】分类
+      NSMutableArray<AWESettingItemModel *> *recallItems = [NSMutableArray array];
+      NSArray *recallSettings = @[
+          @{
+              @"identifier" : @"DYYYRecallEnabled",
+              @"title" : @"消息防撤回",
+              @"subTitle" : @"保留本机已收到的对方消息，撤回后仍可查看原始内容（默认关闭）",
+              @"detail" : @"",
+              @"cellType" : @37,
+              @"imageName" : @"ic_msg_outlined_20"
+          },
+          @{
+              @"identifier" : @"DYYYRecallBadgeEnabled",
+              @"title" : @"显示撤回标记",
+              @"subTitle" : @"在已撤回消息旁显示标记",
+              @"detail" : @"",
+              @"cellType" : @37,
+              @"imageName" : @"ic_eye_outlined_20"
+          },
+          @{
+              @"identifier" : @"DYYYRecallBadgeText",
+              @"title" : @"撤回标记文字",
+              @"subTitle" : @"默认“已撤回”，最多 12 个字符",
+              @"detail" : @"已撤回",
+              @"cellType" : @20,
+              @"imageName" : @"ic_comment_outlined_20"
+          }
+      ];
+
+      NSMutableDictionary *recallTapHandlers = [NSMutableDictionary dictionary];
+      for (NSDictionary *dict in recallSettings) {
+          AWESettingItemModel *item = [DYYYSettingsHelper createSettingItem:dict cellTapHandlers:recallTapHandlers];
+          [recallItems addObject:item];
+      }
+
       // 创建并组织所有section
       NSMutableArray *sections = [NSMutableArray array];
       [sections addObject:[DYYYSettingsHelper createSectionWithTitle:@"外观设置" items:appearanceItems]];
@@ -1467,6 +1502,7 @@ void showDYYYSettingsVC(UIViewController *rootVC, BOOL hasAgreed) {
       [sections addObject:[DYYYSettingsHelper createSectionWithTitle:@"杂项设置" items:miscellaneousItems]];
       [sections addObject:[DYYYSettingsHelper createSectionWithTitle:@"过滤与屏蔽" footerTitle:@"请不要同时开启过多过滤推荐项目，这会增大视频流加载延迟。" items:filterItems]];
       [sections addObject:[DYYYSettingsHelper createSectionWithTitle:@"二次确认" items:securityItems]];
+      [sections addObject:[DYYYSettingsHelper createSectionWithTitle:@"消息防撤回" items:recallItems]];
 
       DYYYRegisterSearchSections(@"基本设置", sections);
       if (DYYYBuildingSettingsSearchIndex) {

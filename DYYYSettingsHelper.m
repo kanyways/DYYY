@@ -118,6 +118,7 @@
               ],
               @"DYYYEnableModernPanel" : @[ @"DYYYLongPressPanelBlur", @"DYYYLongPressPanelDark" ],
               @"DYYYEnableDoubleTapMenu" : @[ @"DYYYDoubleTapMenuSettings" ],
+              @"DYYYRecallEnabled" : @[ @"DYYYRecallBadgeEnabled" ],
           },
 
           // ===== 条件依赖配置 =====
@@ -126,6 +127,7 @@
               @"DYYYAutoHideSpeedButton" : @{@"condition":@"AND", @"settings":@[@"DYYYEnableFloatSpeedButton", DYYY_SPEED_BUTTON_STICK_TO_EDGE_KEY]},
               @"DYYYAutoHideSpeedButtonTime" : @{@"condition":@"AND", @"settings":@[@"DYYYEnableFloatSpeedButton", DYYY_SPEED_BUTTON_STICK_TO_EDGE_KEY, @"DYYYAutoHideSpeedButton"]},
               @"DYYYCommentBlurTransparent" : @{@"condition" : @"OR", @"settings" : @[ @"DYYYEnableCommentBlur" ]},
+              @"DYYYRecallBadgeText" : @{@"condition" : @"AND", @"settings" : @[ @"DYYYRecallEnabled", @"DYYYRecallBadgeEnabled" ]},
           },
 
           // ===== 冲突配置 =====

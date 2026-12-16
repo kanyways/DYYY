@@ -29,6 +29,7 @@
 #import "AWMSafeDispatchTimer.h"
 #import "DYYYConstants.h"
 #import "DYYYConfirmHooks.h"
+#import "DYYYRecallCore.h"
 #import "DYYYFloatClearButton.h"
 #import "DYYYPrivacyRecordUploadGuard.h"
 #import "DYYYFloatSpeedButton.h"
@@ -15866,6 +15867,9 @@ static char kDYYY41PlusAlphaTouchedKey;
 
     // 操作确认：运行时挂钩点赞/收藏/关注/评论赞踩（默认关闭，开关在 DYYY 设置里）
     DYYYStartConfirmationHooks();
+
+    // 消息防撤回：本地留存已收到的对方消息并恢复显示（默认关闭，开关在 DYYY 设置里）
+    DYYYRecallStart();
 
     // ---- 类名迁移：类存在就挂。39.9.0+ 各版本的新旧类名并存情况不同，重复挂钩逻辑一致 ----
     if (objc_getClass("AWEProfileAvatarFunctionManager")) {
